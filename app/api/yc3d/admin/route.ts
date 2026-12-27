@@ -1,6 +1,6 @@
 import { getDb } from "../../../../db";
 import { yc3dProducts } from "../../../../db/yc3d-schema";
-import { adminRoute, ok, readBody } from "../../../../lib/server/http";
+import { ApiError, adminRoute, ok, readBody } from "../../../../lib/server/http";
 import { yc3dFields } from "../../../../lib/server/yc3d-fields";
 import { getYc3dWhatsapp, listYc3dProducts } from "../../../../lib/server/yc3d";
 
@@ -13,13 +13,14 @@ export const GET = adminRoute(async () => {
 });
 
 export const POST = adminRoute(async ({ request }) => {
-  const { price, ...input } = await readBody(
+  const { price, oldPrice, ...input } = await readBody(
     request,
-    yc3dFields.partial({ description: true, imageKey: true, active: true, sort: true }),
+    yc3dFields.partial({ description: true, imageKey: true, active: true, sort: true, oldPrice: true }),
   );
+  if (oldPrice && oldPrice <= price) throw new ApiError(400, "O preço antigo precisa ser maior que o preço atual.");
   const [created] = await getDb()
     .insert(yc3dProducts)
-    .values({ ...input, priceCents: price, active: input.active ?? true, createdAt: new Date().toISOString() })
+    .values({ ...input, priceCents: price, oldPriceCents: oldPrice ?? 0, active: input.active ?? true, createdAt: new Date().toISOString() })
     .returning();
   return ok({ product: created }, 201);
 });

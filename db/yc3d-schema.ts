@@ -7,6 +7,8 @@ export const yc3dProducts = sqliteTable("yc3d_products", {
   description: text("description").notNull().default(""),
   category: text("category").notNull().default("Loja"),
   priceCents: integer("price_cents").notNull(),
+  /** Preço antigo ("de"), em centavos. 0 = sem promoção. */
+  oldPriceCents: integer("old_price_cents").notNull().default(0),
   imageKey: text("image_key").notNull().default(""),
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   sort: integer("sort").notNull().default(0),

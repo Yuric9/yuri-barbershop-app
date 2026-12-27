@@ -35,3 +35,13 @@ export function whatsappLink(number: string, message: string) {
   const phone = normalizeWhatsapp(number);
   return phone ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}` : "";
 }
+
+/** A peça está em promoção quando o preço antigo é maior que o atual. */
+export function isPromo(product: { priceCents: number; oldPriceCents?: number }) {
+  return (product.oldPriceCents ?? 0) > product.priceCents;
+}
+
+/** Peças em promoção primeiro; o resto mantém a ordem recebida. */
+export function promosFirst<T extends { priceCents: number; oldPriceCents?: number }>(products: T[]) {
+  return [...products.filter(isPromo), ...products.filter((p) => !isPromo(p))];
+}
