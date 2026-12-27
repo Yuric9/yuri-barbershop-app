@@ -30,6 +30,8 @@
 @media(max-width:640px){.yc .hero{grid-template-columns:minmax(0,1fr);padding-top:32px}.yc .hero .logo{display:none}}
 .yc .vitrine{padding-top:16px}
 .yc .vt p{color:var(--yc-muted);font-size:14px;margin-top:4px}
+.yc .vt .personaliza{margin-top:10px;padding:10px 12px;border-left:3px solid var(--yc-acc);background:var(--yc-card);border-radius:0 8px 8px 0;color:var(--yc-txt)}
+.yc .vt .personaliza b{color:var(--yc-acc2)}
 .yc h2{font-size:22px;font-weight:700;letter-spacing:-.01em}
 .yc .chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 16px;scrollbar-width:none}
 .yc .chip{flex:none;padding:10px 16px;min-height:44px;border-radius:8px;border:1px solid var(--yc-line);font-weight:500;font-size:14px;color:var(--yc-muted)}
