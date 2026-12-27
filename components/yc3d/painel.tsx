@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "../../lib/client/api";
 import { centsToInput, formatMoney } from "../../lib/domain/money";
@@ -132,9 +133,10 @@ export default function Painel() {
   return (
     <div className="yc">
       <main className="painel">
+        <p className="sub"><Link href="/">← Voltar ao sistema da barbearia</Link></p>
         <h1>Painel da vitrine</h1>
         <p className="sub">
-          Cadastre as peças que aparecem em <a href="/yc3d">/yc3d</a>.
+          Cadastre as peças que aparecem em <Link href="/yc3d">/yc3d</Link>.
         </p>
         {error ? <p className="erro">{error}</p> : null}
         {notice ? <p className="okmsg">{notice}</p> : null}
