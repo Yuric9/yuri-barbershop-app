@@ -161,6 +161,7 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
           <div className="vt">
             <h2>Vitrine</h2>
             <p>Escolha as peças, adicione ao carrinho e faça o pedido.</p>
+            <p className="personaliza"><b>Dá para personalizar:</b> nome, cor ou tamanho. Escreva o que quiser no campo de detalhes do carrinho e a gente combina pelo WhatsApp.</p>
           </div>
           <div className="chips">
             {categories.map((c) => (
@@ -253,7 +254,7 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
               <label className="sr-only" htmlFor="yc-nome">Seu nome</label>
               <input id="yc-nome" name="nome" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome (opcional)" />
               <label className="sr-only" htmlFor="yc-obs">Detalhes do pedido</label>
-              <textarea id="yc-obs" name="detalhes" autoComplete="off" rows={2} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Cor, tamanho ou outro detalhe (opcional)" />
+              <textarea id="yc-obs" name="detalhes" autoComplete="off" rows={2} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Nome, cor, tamanho ou outro detalhe (opcional)" />
               <div className="total"><span>Total</span><span>{formatMoney(total)}</span></div>
               <a className="enviar" href={sendLink || undefined} aria-disabled={!sendLink} target="_blank" rel="noopener noreferrer">
                 Enviar pedido pelo WhatsApp
