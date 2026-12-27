@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cartTotal, normalizeWhatsapp, orderMessage, whatsappLink } from "../lib/domain/yc3d.ts";
+import { cartTotal, isPromo, normalizeWhatsapp, orderMessage, promosFirst, whatsappLink } from "../lib/domain/yc3d.ts";
 
 test("normalizeWhatsapp aceita número com DDD e acrescenta o 55", () => {
   assert.equal(normalizeWhatsapp("(62) 99999-8888"), "5562999998888");
@@ -23,4 +23,19 @@ test("orderMessage lista itens, total, detalhes e nome", () => {
 test("whatsappLink monta o link do wa.me e fica vazio sem número", () => {
   assert.equal(whatsappLink("", "oi"), "");
   assert.equal(whatsappLink("62999998888", "oi tudo"), "https://wa.me/5562999998888?text=oi%20tudo");
+});
+
+test("isPromo só vale quando o preço antigo é maior que o atual", () => {
+  assert.equal(isPromo({ priceCents: 2990, oldPriceCents: 5990 }), true);
+  assert.equal(isPromo({ priceCents: 2990, oldPriceCents: 0 }), false);
+  assert.equal(isPromo({ priceCents: 2990, oldPriceCents: 2990 }), false);
+});
+
+test("promosFirst coloca as promoções na frente e mantém a ordem do resto", () => {
+  const list = [
+    { id: 1, priceCents: 1000, oldPriceCents: 0 },
+    { id: 2, priceCents: 1000, oldPriceCents: 2000 },
+    { id: 3, priceCents: 1000, oldPriceCents: 0 },
+  ];
+  assert.deepEqual(promosFirst(list).map((p) => p.id), [2, 1, 3]);
 });

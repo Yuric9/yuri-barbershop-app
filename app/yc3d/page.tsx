@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Vitrine from "../../components/yc3d/vitrine";
 import "../../components/yc3d/yc3d.css";
+import { promosFirst } from "../../lib/domain/yc3d";
 import { getYc3dWhatsapp, listYc3dProducts } from "../../lib/server/yc3d";
 
 export const dynamic = "force-dynamic";
@@ -25,12 +26,13 @@ export const metadata: Metadata = {
 /** Vitrine pública da YC Soluções 3D: lê as peças ativas e o WhatsApp direto do banco. */
 export default async function Yc3dPage() {
   const [rows, whatsapp] = await Promise.all([listYc3dProducts(true), getYc3dWhatsapp()]);
-  const products = rows.map(({ id, name, description, category, priceCents, imageKey }) => ({
+  const products = promosFirst(rows).map(({ id, name, description, category, priceCents, oldPriceCents, imageKey }) => ({
     id,
     name,
     description,
     category,
     priceCents,
+    oldPriceCents,
     imageKey,
   }));
   return (

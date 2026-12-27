@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatMoney } from "../../lib/domain/money";
-import { cartTotal, orderMessage, whatsappLink, YC3D_CATEGORIES } from "../../lib/domain/yc3d";
+import { cartTotal, isPromo, orderMessage, whatsappLink, YC3D_CATEGORIES } from "../../lib/domain/yc3d";
 
 export type VitrineProduct = {
   id: number;
@@ -10,10 +10,12 @@ export type VitrineProduct = {
   description: string;
   category: string;
   priceCents: number;
+  oldPriceCents: number;
   imageKey: string;
 };
 
 const CART_KEY = "yc3d-carrinho";
+const PROMO = "Promoções";
 const imageUrl = (key: string) => `/api/upload?key=${encodeURIComponent(key)}`;
 const INSTAGRAM = "https://www.instagram.com/ycsolucoes3d/";
 const ADDRESS = "Av. dos Flamboyant, qd 11, lt 16, St. Pontakayana, Trindade-GO, 75384-173";
@@ -106,10 +108,10 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
   const categories = useMemo(() => {
     const used = new Set(products.map((p) => p.category));
     const ordered = [...YC3D_CATEGORIES.filter((c) => used.has(c)), ...[...used].filter((c) => !(YC3D_CATEGORIES as readonly string[]).includes(c))];
-    return ["Todos", ...ordered];
+    return ["Todos", ...(products.some(isPromo) ? [PROMO] : []), ...ordered];
   }, [products]);
 
-  const visible = products.filter((p) => filter === "Todos" || p.category === filter);
+  const visible = products.filter((p) => filter === "Todos" || (filter === PROMO ? isPromo(p) : p.category === filter));
   const lines = Object.entries(cart)
     .map(([id, quantity]) => ({ product: byId.get(Number(id)), quantity }))
     .filter((line): line is { product: VitrineProduct; quantity: number } => Boolean(line.product));
@@ -173,15 +175,23 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
           <div className="grid">
             {visible.length === 0 ? <div className="vazio-vitrine">As peças aparecem aqui em breve.</div> : null}
             {visible.map((p) => (
-              <div className="card" key={p.id}>
+              <div className={`card ${isPromo(p) ? "promo" : ""}`} key={p.id}>
                 <div className="foto">
                   <Thumb product={p} />
+                  {isPromo(p) ? <span className="selo">Promoção</span> : null}
                 </div>
                 <div className="info">
                   <span className="cat">{p.category}</span>
                   <b>{p.name}</b>
                   {p.description ? <p>{p.description}</p> : null}
-                  <div className="preco">{formatMoney(p.priceCents)}</div>
+                  {isPromo(p) ? (
+                    <div className="preco">
+                      <s aria-label={`De ${formatMoney(p.oldPriceCents)}`}>de {formatMoney(p.oldPriceCents)}</s>
+                      <span>por {formatMoney(p.priceCents)}</span>
+                    </div>
+                  ) : (
+                    <div className="preco">{formatMoney(p.priceCents)}</div>
+                  )}
                   <button className={`add ${cart[p.id] ? "ok" : ""}`} onClick={() => change(p.id, 1)} aria-label={`Adicionar ${p.name} ao carrinho`}>
                     {cart[p.id] ? `No carrinho · ${cart[p.id]}` : "Adicionar"}
                   </button>
@@ -204,6 +214,18 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
               <li key={title}><b>{title}</b>{text}</li>
             ))}
           </ul>
+        </section>
+
+        <section className="sob-medida">
+          <p>
+            <b>Peças sob medida:</b> mande a ideia, o tamanho e as medidas pelo WhatsApp que a gente faz o orçamento.
+          </p>
+          {ideaLink ? (
+            <a className="bzap" href={ideaLink} target="_blank" rel="noopener noreferrer">
+              <WhatsappIcon />
+              Pedir orçamento
+            </a>
+          ) : null}
         </section>
 
         <section className="local">

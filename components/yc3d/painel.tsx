@@ -12,14 +12,15 @@ type Product = {
   description: string;
   category: string;
   priceCents: number;
+  oldPriceCents: number;
   imageKey: string;
   active: boolean;
   sort: number;
 };
 
-type Form = { name: string; description: string; category: string; price: string; imageKey: string; active: boolean; sort: string };
+type Form = { name: string; description: string; category: string; price: string; oldPrice: string; imageKey: string; active: boolean; sort: string };
 
-const EMPTY: Form = { name: "", description: "", category: YC3D_CATEGORIES[0], price: "", imageKey: "", active: true, sort: "0" };
+const EMPTY: Form = { name: "", description: "", category: YC3D_CATEGORIES[0], price: "", oldPrice: "", imageKey: "", active: true, sort: "0" };
 const imageUrl = (key: string) => `/api/upload?key=${encodeURIComponent(key)}`;
 const message = (error: unknown) => (error instanceof Error ? error.message : "Não foi possível concluir.");
 
@@ -94,6 +95,7 @@ export default function Painel() {
       description: product.description,
       category: product.category,
       price: centsToInput(product.priceCents).replace(".", ","),
+      oldPrice: product.oldPriceCents > 0 ? centsToInput(product.oldPriceCents).replace(".", ",") : "",
       imageKey: product.imageKey,
       active: product.active,
       sort: String(product.sort),
@@ -164,6 +166,11 @@ export default function Painel() {
             </label>
           </div>
           <label>
+            Preço antigo, para promoção (opcional)
+            <input id="yc-p-antigo" name="preco-antigo" autoComplete="off" inputMode="decimal" value={form.oldPrice} onChange={(e) => set("oldPrice", e.target.value)} placeholder="59,90…" />
+            <small>Preencha para a peça aparecer em destaque como &quot;de R$ 59,90 por R$ 29,90&quot;. Deixe vazio para tirar da promoção.</small>
+          </label>
+          <label>
             Descrição curta
             <textarea id="yc-p-desc" name="descricao" autoComplete="off" rows={2} value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={600} />
           </label>
@@ -206,6 +213,7 @@ export default function Painel() {
                 {p.name}
                 <small>
                   {p.category} · {formatMoney(p.priceCents)}
+                  {p.oldPriceCents > p.priceCents ? ` · promoção (de ${formatMoney(p.oldPriceCents)})` : ""}
                   {p.active ? "" : " · oculta"}
                 </small>
               </div>
