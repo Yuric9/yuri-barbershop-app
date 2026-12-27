@@ -68,6 +68,21 @@ Tela (components/admin/sections)
             └─ lib/server/*  →  lib/domain/* (regras)  +  db (Drizzle/D1)
 ```
 
+## Vitrine da YC Soluções 3D (`/yc3d`)
+
+Página pública de vendas de peças impressas em 3D, hospedada no mesmo Worker.
+
+| Endereço | O que faz |
+| --- | --- |
+| `/yc3d` | Vitrine pública: peças por categoria, carrinho e envio do pedido pelo WhatsApp (mensagem pronta com itens, quantidades e total). |
+| `/yc3d/painel` | Painel para cadastrar peças (foto, nome, categoria, preço, descrição, ordem) e o número de WhatsApp. Usa o mesmo login de administrador do sistema. |
+
+- Dados nas tabelas `yc3d_products` e `yc3d_settings` (migração `drizzle/0022_yc3d_vitrine.sql`).
+- Fotos usam o mesmo bucket R2 e a rota `/api/upload` do catálogo.
+- O número de WhatsApp fica no banco (configurado no painel), não no código.
+- Rotas da API em `app/api/yc3d/admin/*`, todas exigem administrador. A leitura pública acontece direto na página, só com peças ativas.
+- Regras puras (carrinho, mensagem, link do WhatsApp) em `lib/domain/yc3d.ts`, testadas em `tests/yc3d.test.ts`.
+
 ## Regras de negócio importantes
 
 - **Fuso horário:** toda data do negócio usa `America/Sao_Paulo` (`lib/domain/dates.ts`).
