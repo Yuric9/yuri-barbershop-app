@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatMoney } from "../../lib/domain/money";
 import { cartTotal, orderMessage, whatsappLink, YC3D_CATEGORIES } from "../../lib/domain/yc3d";
 
@@ -47,7 +47,7 @@ function WhatsappIcon() {
 
 function Thumb({ product }: { product: VitrineProduct }) {
    
-  return product.imageKey ? <img src={imageUrl(product.imageKey)} alt={product.name} loading="lazy" /> : <span className="sem-foto">sem foto</span>;
+  return product.imageKey ? <img src={imageUrl(product.imageKey)} alt={product.name} width={400} height={400} loading="lazy" decoding="async" /> : <span className="sem-foto">sem foto</span>;
 }
 
 export default function Vitrine({ products, whatsapp }: { products: VitrineProduct[]; whatsapp: string }) {
@@ -56,10 +56,19 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [details, setDetails] = useState("");
+  const [announce, setAnnounce] = useState("");
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
 
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(CART_KEY) || "{}") as Record<number, number>;
+      const raw = JSON.parse(localStorage.getItem(CART_KEY) || "{}") as unknown;
+      const saved: Record<number, number> = {};
+      if (raw && typeof raw === "object") {
+        for (const [id, quantity] of Object.entries(raw as Record<string, unknown>)) {
+          if (Number.isInteger(Number(id)) && typeof quantity === "number" && quantity > 0 && quantity < 1000) saved[Number(id)] = Math.floor(quantity);
+        }
+      }
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setCart(saved);
     } catch {
@@ -76,10 +85,22 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
     }
   }
 
+  useEffect(() => {
+    if (!open) return;
+    closeRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
   function change(id: number, delta: number) {
     const next = { ...cart, [id]: (cart[id] || 0) + delta };
     if (next[id] <= 0) delete next[id];
     save(next);
+    const product = byId.get(id);
+    if (product) setAnnounce(delta > 0 ? `${product.name} adicionado ao carrinho.` : `${product.name} removido do carrinho.`);
   }
 
   const categories = useMemo(() => {
@@ -90,7 +111,7 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
 
   const visible = products.filter((p) => filter === "Todos" || p.category === filter);
   const lines = Object.entries(cart)
-    .map(([id, quantity]) => ({ product: products.find((p) => p.id === Number(id)), quantity }))
+    .map(([id, quantity]) => ({ product: byId.get(Number(id)), quantity }))
     .filter((line): line is { product: VitrineProduct; quantity: number } => Boolean(line.product));
   const cartLines = lines.map(({ product, quantity }) => ({ name: product.name, priceCents: product.priceCents, quantity }));
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
@@ -100,13 +121,14 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
 
   return (
     <div className="yc">
+      <p className="sr-only" aria-live="polite">{announce}</p>
       <div className="topo">
         <div className="wrap">
           { }
-          <img src="/yc3d/logo.png" alt="" />
-          <b>YC Soluções 3D</b>
-          <button className="carrinho-btn" onClick={() => setOpen(true)}>
-            Carrinho <span className="badge">{count}</span>
+          <img src="/yc3d/logo.png" alt="" width={34} height={34} />
+          <b translate="no">YC Soluções 3D</b>
+          <button className="carrinho-btn" onClick={() => setOpen(true)} aria-label={`Abrir carrinho, ${count} ${count === 1 ? "item" : "itens"}`}>
+            Carrinho <span className="badge" aria-hidden="true">{count}</span>
           </button>
         </div>
       </div>
@@ -132,7 +154,7 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
             </div>
           </div>
           { }
-          <img className="logo" src="/yc3d/logo.png" alt="Logo da YC Soluções 3D" />
+          <img className="logo" src="/yc3d/logo.png" alt="Logo da YC Soluções 3D" width={132} height={132} fetchPriority="high" />
         </section>
 
         <section className="vitrine" id="vitrine">
@@ -142,7 +164,7 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
           </div>
           <div className="chips">
             {categories.map((c) => (
-              <button key={c} className={`chip ${c === filter ? "on" : ""}`} onClick={() => setFilter(c)}>
+              <button key={c} className={`chip ${c === filter ? "on" : ""}`} aria-pressed={c === filter} onClick={() => setFilter(c)}>
                 {c}
               </button>
             ))}
@@ -159,7 +181,7 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
                   <b>{p.name}</b>
                   {p.description ? <p>{p.description}</p> : null}
                   <div className="preco">{formatMoney(p.priceCents)}</div>
-                  <button className={`add ${cart[p.id] ? "ok" : ""}`} onClick={() => change(p.id, 1)}>
+                  <button className={`add ${cart[p.id] ? "ok" : ""}`} onClick={() => change(p.id, 1)} aria-label={`Adicionar ${p.name} ao carrinho`}>
                     {cart[p.id] ? `No carrinho · ${cart[p.id]}` : "Adicionar"}
                   </button>
                 </div>
@@ -208,10 +230,10 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
       {open ? (
         <>
           <div className="fundo" onClick={() => setOpen(false)} />
-          <aside className="gaveta" aria-label="Carrinho">
+          <aside className="gaveta" role="dialog" aria-modal="true" aria-labelledby="yc-pedido-titulo">
             <div className="g-top">
-              <b>Seu pedido</b>
-              <button className="fechar" onClick={() => setOpen(false)} aria-label="Fechar">×</button>
+              <b id="yc-pedido-titulo">Seu pedido</b>
+              <button ref={closeRef} className="fechar" onClick={() => setOpen(false)} aria-label="Fechar carrinho">×</button>
             </div>
             <div className="itens">
               {lines.length === 0 ? <div className="vazio">Seu carrinho está vazio.<br />Escolha uma peça na vitrine.</div> : null}
@@ -220,16 +242,18 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
                   <div className="mini"><Thumb product={product} /></div>
                   <div className="nm">{product.name}<small>{formatMoney(product.priceCents * quantity)}</small></div>
                   <div className="qtd">
-                    <button onClick={() => change(product.id, -1)} aria-label="Diminuir">−</button>
-                    <span>{quantity}</span>
-                    <button onClick={() => change(product.id, 1)} aria-label="Aumentar">+</button>
+                    <button onClick={() => change(product.id, -1)} aria-label={`Diminuir ${product.name}`}>−</button>
+                    <span aria-live="polite">{quantity}</span>
+                    <button onClick={() => change(product.id, 1)} aria-label={`Aumentar ${product.name}`}>+</button>
                   </div>
                 </div>
               ))}
             </div>
             <div className="g-fim">
-              <input id="yc-nome" value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome (opcional)" />
-              <textarea id="yc-obs" rows={2} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Cor, tamanho ou outro detalhe (opcional)" />
+              <label className="sr-only" htmlFor="yc-nome">Seu nome</label>
+              <input id="yc-nome" name="nome" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome (opcional)" />
+              <label className="sr-only" htmlFor="yc-obs">Detalhes do pedido</label>
+              <textarea id="yc-obs" name="detalhes" autoComplete="off" rows={2} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Cor, tamanho ou outro detalhe (opcional)" />
               <div className="total"><span>Total</span><span>{formatMoney(total)}</span></div>
               <a className="enviar" href={sendLink || undefined} aria-disabled={!sendLink} target="_blank" rel="noopener noreferrer">
                 Enviar pedido pelo WhatsApp

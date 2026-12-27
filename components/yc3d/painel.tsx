@@ -138,14 +138,16 @@ export default function Painel() {
         <p className="sub">
           Cadastre as peças que aparecem em <Link href="/yc3d">/yc3d</Link>.
         </p>
-        {error ? <p className="erro">{error}</p> : null}
-        {notice ? <p className="okmsg">{notice}</p> : null}
+        <div aria-live="polite">
+          {error ? <p className="erro">{error}</p> : null}
+          {notice ? <p className="okmsg">{notice}</p> : null}
+        </div>
 
         <form className="bloco" onSubmit={save}>
           <h2>{editing ? "Editar peça" : "Nova peça"}</h2>
           <label>
             Nome
-            <input id="yc-p-nome" value={form.name} onChange={(e) => set("name", e.target.value)} required maxLength={120} />
+            <input id="yc-p-nome" name="nome" autoComplete="off" value={form.name} onChange={(e) => set("name", e.target.value)} required maxLength={120} />
           </label>
           <div className="linha">
             <label>
@@ -158,12 +160,12 @@ export default function Painel() {
             </label>
             <label>
               Preço (R$)
-              <input id="yc-p-preco" inputMode="decimal" value={form.price} onChange={(e) => set("price", e.target.value)} placeholder="19,90" required />
+              <input id="yc-p-preco" name="preco" autoComplete="off" inputMode="decimal" value={form.price} onChange={(e) => set("price", e.target.value)} placeholder="19,90…" required />
             </label>
           </div>
           <label>
             Descrição curta
-            <textarea id="yc-p-desc" rows={2} value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={600} />
+            <textarea id="yc-p-desc" name="descricao" autoComplete="off" rows={2} value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={600} />
           </label>
           <label>
             Foto (JPEG, PNG ou WebP até 5 MB)
@@ -174,7 +176,7 @@ export default function Painel() {
           <div className="linha">
             <label>
               Ordem na vitrine
-              <input id="yc-p-ordem" type="number" min={0} max={9999} value={form.sort} onChange={(e) => set("sort", e.target.value)} />
+              <input id="yc-p-ordem" name="ordem" autoComplete="off" type="number" min={0} max={9999} value={form.sort} onChange={(e) => set("sort", e.target.value)} />
             </label>
             <label className="check">
               <input id="yc-p-ativo" type="checkbox" checked={form.active} onChange={(e) => set("active", e.target.checked)} />
@@ -182,7 +184,7 @@ export default function Painel() {
             </label>
           </div>
           <div className="acoes-painel">
-            <button className="bzap" type="submit" disabled={busy}>{editing ? "Salvar alterações" : "Adicionar peça"}</button>
+            <button className="bzap" type="submit" disabled={busy}>{busy ? "Salvando…" : editing ? "Salvar alterações" : "Adicionar peça"}</button>
             {editing ? (
               <button className="editar" type="button" onClick={() => { setEditing(null); setForm(EMPTY); }}>
                 Cancelar
@@ -217,10 +219,10 @@ export default function Painel() {
           <h2>WhatsApp que recebe os pedidos</h2>
           <label>
             Número com DDD, só números
-            <input id="yc-zap" inputMode="numeric" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="62999998888" />
+            <input id="yc-zap" name="whatsapp" autoComplete="off" inputMode="numeric" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="62999998888…" />
           </label>
           <div className="acoes-painel">
-            <button className="bzap" type="submit" disabled={busy}>Salvar WhatsApp</button>
+            <button className="bzap" type="submit" disabled={busy}>{busy ? "Salvando…" : "Salvar WhatsApp"}</button>
           </div>
         </form>
       </main>
