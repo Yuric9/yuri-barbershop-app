@@ -30,10 +30,10 @@ function InstagramIcon() {
 }
 
 const CREATIONS = [
-  ["Decoração", "Vasos, luminárias e peças para a casa"],
-  ["Eventos", "Lembrancinhas, topos de bolo e enfeites"],
-  ["Expositores", "Suportes e displays para lojas"],
-  ["Sob medida", "Mande a sua ideia e a gente cria"],
+  ["Decoração", "Luminárias, vasos, quadros e peças para deixar a casa com a sua cara."],
+  ["Eventos", "Lembrancinhas, topos de bolo e enfeites personalizados para festas."],
+  ["Expositores", "Suportes e displays para organizar e mostrar produtos na sua loja."],
+  ["Sob medida", "Peças de reposição, organizadores e o que mais você precisar."],
 ] as const;
 
 function WhatsappIcon() {
