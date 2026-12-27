@@ -228,9 +228,9 @@ export default function Vitrine({ products, whatsapp, categories: categoryOrder 
         <section className="entrega" aria-labelledby="yc-entrega">
           <h2 id="yc-entrega">Entrega</h2>
           <ul>
-            <li><b>Retirada no local</b>no endereço abaixo, em <a href="#onde-estamos">Onde estamos</a>.</li>
-            <li><b>Entrega em Trindade e região</b>até 15 km, com taxa.</li>
-            <li><b>Correios para todo o Brasil</b>frete por conta do cliente, combinado pelo WhatsApp.</li>
+            <li><b>Retirada no local</b>No <a href="#onde-estamos">endereço abaixo</a>.</li>
+            <li><b>Entrega em Trindade e região</b>Até 15 km, com taxa.</li>
+            <li><b>Envio para todo o Brasil</b>Pelos Correios, com frete por conta do cliente, combinado pelo WhatsApp.</li>
           </ul>
         </section>
 
