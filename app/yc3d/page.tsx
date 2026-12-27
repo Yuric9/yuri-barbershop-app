@@ -33,5 +33,14 @@ export default async function Yc3dPage() {
     priceCents,
     imageKey,
   }));
-  return <Vitrine products={products} whatsapp={whatsapp} />;
+  return (
+    <>
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+      {/* Fontes só da vitrine: o sistema da barbearia continua com as fontes dele. */}
+      {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" precedence="default" />
+      <Vitrine products={products} whatsapp={whatsapp} />
+    </>
+  );
 }
