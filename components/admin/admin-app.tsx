@@ -44,6 +44,11 @@ const SECTIONS: SectionDefinition[] = [
   { id: "agenda", label: "Agenda", icon: "calendar", group: "Agendamentos", component: AgendaSection },
 ];
 
+/** Atalhos para páginas fora do painel (abrem em outra rota do mesmo site). */
+const EXTRA_LINKS: { href: string; label: string; icon: IconName; group: string }[] = [
+  { href: "/yc3d/painel", label: "YC Soluções 3D", icon: "box", group: "Outros negócios" },
+];
+
 const DEFAULT_SECTION: SectionId = "inicio";
 
 function sectionFromHash(): SectionId {
@@ -114,6 +119,15 @@ export default function AdminApp({ user }: { user: { name: string; email: string
                 </a>
               </Fragment>
             ))}
+            {EXTRA_LINKS.map((link, index) => (
+              <Fragment key={link.href}>
+                {EXTRA_LINKS[index - 1]?.group !== link.group && <span className="sidebar__group">{link.group}</span>}
+                <a href={link.href}>
+                  <Icon name={link.icon} />
+                  {link.label}
+                </a>
+              </Fragment>
+            ))}
           </nav>
 
           <div className="sidebar__user">
@@ -178,6 +192,14 @@ export default function AdminApp({ user }: { user: { name: string; email: string
                   </span>
                   {section.label}
                 </button>
+              ))}
+              {EXTRA_LINKS.map((link) => (
+                <a key={link.href} href={link.href}>
+                  <span className="more-menu__icon">
+                    <Icon name={link.icon} size={22} />
+                  </span>
+                  {link.label}
+                </a>
               ))}
             </div>
             <Button variant="secondary" icon="logout" className="button--block" loading={loggingOut} onClick={logout}>
