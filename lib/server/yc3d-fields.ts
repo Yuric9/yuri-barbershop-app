@@ -24,5 +24,7 @@ export const yc3dFields = z.object({
   oldPrice: optionalMoneyCents,
   imageKey: z.string().max(500),
   active: z.boolean(),
+  availability: z.enum(["pronta", "encomenda"], { error: "Escolha pronta entrega ou sob encomenda." }),
+  leadTime: z.string().trim().max(40, "Prazo muito longo."),
   sort: z.coerce.number().int().min(0).max(9999),
 });

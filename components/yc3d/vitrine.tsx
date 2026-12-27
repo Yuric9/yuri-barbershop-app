@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatMoney } from "../../lib/domain/money";
-import { cartTotal, isPromo, orderMessage, whatsappLink, YC3D_CATEGORIES } from "../../lib/domain/yc3d";
+import { availabilityLabel, cartTotal, isPromo, orderMessage, shareLink, whatsappLink } from "../../lib/domain/yc3d";
 
 export type VitrineProduct = {
   id: number;
@@ -12,6 +12,8 @@ export type VitrineProduct = {
   priceCents: number;
   oldPriceCents: number;
   imageKey: string;
+  availability: string;
+  leadTime: string;
 };
 
 const CART_KEY = "yc3d-carrinho";
@@ -52,13 +54,14 @@ function Thumb({ product }: { product: VitrineProduct }) {
   return product.imageKey ? <img src={imageUrl(product.imageKey)} alt={product.name} width={400} height={400} loading="lazy" decoding="async" /> : <span className="sem-foto">sem foto</span>;
 }
 
-export default function Vitrine({ products, whatsapp }: { products: VitrineProduct[]; whatsapp: string }) {
+export default function Vitrine({ products, whatsapp, categories: categoryOrder }: { products: VitrineProduct[]; whatsapp: string; categories: string[] }) {
   const [filter, setFilter] = useState("Todos");
   const [cart, setCart] = useState<Record<number, number>>({});
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [details, setDetails] = useState("");
   const [announce, setAnnounce] = useState("");
+  const [pageUrl, setPageUrl] = useState("");
   const closeRef = useRef<HTMLButtonElement>(null);
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
 
@@ -88,6 +91,11 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPageUrl(`${window.location.origin}${window.location.pathname}`);
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     closeRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
@@ -107,9 +115,9 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
 
   const categories = useMemo(() => {
     const used = new Set(products.map((p) => p.category));
-    const ordered = [...YC3D_CATEGORIES.filter((c) => used.has(c)), ...[...used].filter((c) => !(YC3D_CATEGORIES as readonly string[]).includes(c))];
+    const ordered = [...categoryOrder.filter((c) => used.has(c)), ...[...used].filter((c) => !categoryOrder.includes(c))];
     return ["Todos", ...(products.some(isPromo) ? [PROMO] : []), ...ordered];
-  }, [products]);
+  }, [products, categoryOrder]);
 
   const visible = products.filter((p) => filter === "Todos" || (filter === PROMO ? isPromo(p) : p.category === filter));
   const lines = Object.entries(cart)
@@ -175,13 +183,14 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
           <div className="grid">
             {visible.length === 0 ? <div className="vazio-vitrine">As peças aparecem aqui em breve.</div> : null}
             {visible.map((p) => (
-              <div className={`card ${isPromo(p) ? "promo" : ""}`} key={p.id}>
+              <div className={`card ${isPromo(p) ? "promo" : ""}`} key={p.id} id={`peca-${p.id}`}>
                 <div className="foto">
                   <Thumb product={p} />
                   {isPromo(p) ? <span className="selo">Promoção</span> : null}
                 </div>
                 <div className="info">
                   <span className="cat">{p.category}</span>
+                  <span className={`disp ${p.availability === "pronta" ? "pronta" : ""}`}>{availabilityLabel(p.availability, p.leadTime)}</span>
                   <b>{p.name}</b>
                   {p.description ? <p>{p.description}</p> : null}
                   {isPromo(p) ? (
@@ -195,16 +204,34 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
                   <button className={`add ${cart[p.id] ? "ok" : ""}`} onClick={() => change(p.id, 1)} aria-label={`Adicionar ${p.name} ao carrinho`}>
                     {cart[p.id] ? `No carrinho · ${cart[p.id]}` : "Adicionar"}
                   </button>
+                  {pageUrl ? (
+                    <a className="compartilhar" href={shareLink(p.name, p.priceCents, `${pageUrl}#peca-${p.id}`)} target="_blank" rel="noopener noreferrer" aria-label={`Compartilhar ${p.name} no WhatsApp`}>
+                      <WhatsappIcon />
+                      Compartilhar
+                    </a>
+                  ) : null}
                 </div>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="passos">
-          <div className="passo"><span className="num">01</span><p><b>Escolha as peças</b> e coloque no carrinho.</p></div>
-          <div className="passo"><span className="num">02</span><p><b>Envie o pedido</b> pelo WhatsApp com um toque.</p></div>
-          <div className="passo"><span className="num">03</span><p><b>Combine</b> cor, prazo e entrega comigo.</p></div>
+        <section className="como" aria-labelledby="yc-como">
+          <h2 id="yc-como">Como funciona</h2>
+          <div className="passos">
+            <div className="passo"><span className="num">01</span><p><b>Escolha as peças</b> e coloque no carrinho.</p></div>
+            <div className="passo"><span className="num">02</span><p><b>Envie o pedido</b> pelo WhatsApp.</p></div>
+            <div className="passo"><span className="num">03</span><p><b>Combine</b> cor, prazo e entrega com a gente.</p></div>
+          </div>
+        </section>
+
+        <section className="entrega" aria-labelledby="yc-entrega">
+          <h2 id="yc-entrega">Entrega</h2>
+          <ul>
+            <li><b>Retirada no local</b>no endereço abaixo, em <a href="#onde-estamos">Onde estamos</a>.</li>
+            <li><b>Entrega em Trindade e região</b>até 15 km, com taxa.</li>
+            <li><b>Correios para todo o Brasil</b>frete por conta do cliente, combinado pelo WhatsApp.</li>
+          </ul>
         </section>
 
         <section className="fatos">
@@ -228,8 +255,8 @@ export default function Vitrine({ products, whatsapp }: { products: VitrineProdu
           ) : null}
         </section>
 
-        <section className="local">
-          <h2>Onde estamos</h2>
+        <section className="local" id="onde-estamos" aria-labelledby="yc-local">
+          <h2 id="yc-local">Onde estamos</h2>
           <p>{ADDRESS}</p>
           <p className="local-obs">No mesmo endereço da Yuri Barbershop.</p>
           <a className="binsta" href={MAPS} target="_blank" rel="noopener noreferrer">Como chegar</a>
