@@ -1,0 +1,244 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { formatMoney } from "../../lib/domain/money";
+import { cartTotal, orderMessage, whatsappLink, YC3D_CATEGORIES } from "../../lib/domain/yc3d";
+
+export type VitrineProduct = {
+  id: number;
+  name: string;
+  description: string;
+  category: string;
+  priceCents: number;
+  imageKey: string;
+};
+
+const CART_KEY = "yc3d-carrinho";
+const imageUrl = (key: string) => `/api/upload?key=${encodeURIComponent(key)}`;
+const INSTAGRAM = "https://www.instagram.com/ycsolucoes3d/";
+const ADDRESS = "Av. dos Flamboyant, qd 11, lt 16, St. Pontakayana, Trindade-GO, 75384-173";
+const MAPS = "https://www.google.com/maps/search/?api=1&query=-16.6388488%2C-49.4330712";
+
+function InstagramIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+const CREATIONS = [
+  ["Decoração", "Vasos, luminárias e peças para a casa"],
+  ["Eventos", "Lembrancinhas, topos de bolo e enfeites"],
+  ["Expositores", "Suportes e displays para lojas"],
+  ["Sob medida", "Mande a sua ideia e a gente cria"],
+] as const;
+
+function WhatsappIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+      <path d="M12 2a10 10 0 0 0-8.7 14.9L2 22l5.2-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.9l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 0 1 12 4z" />
+      <path d="M8.6 7.5c.2-.4.4-.4.7-.4h.5c.2 0 .4 0 .6.4l.8 1.9c.1.2.1.4 0 .6l-.5.7c-.1.2-.1.3 0 .5.5.9 1.4 1.8 2.4 2.3.2.1.3.1.5 0l.7-.8c.1-.2.4-.2.6-.1l1.8.9c.2.1.4.2.4.4 0 .5-.2 1.3-.8 1.6-.6.4-1.5.6-3.3-.2-2.2-1-3.6-3.2-3.8-3.5-.1-.2-.9-1.2-.9-2.3 0-1 .5-1.5.7-1.7z" />
+    </svg>
+  );
+}
+
+function Thumb({ product }: { product: VitrineProduct }) {
+   
+  return product.imageKey ? <img src={imageUrl(product.imageKey)} alt={product.name} loading="lazy" /> : <span className="sem-foto">sem foto</span>;
+}
+
+export default function Vitrine({ products, whatsapp }: { products: VitrineProduct[]; whatsapp: string }) {
+  const [filter, setFilter] = useState("Todos");
+  const [cart, setCart] = useState<Record<number, number>>({});
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [details, setDetails] = useState("");
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CART_KEY) || "{}") as Record<number, number>;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setCart(saved);
+    } catch {
+      // Sem localStorage: o carrinho só vale enquanto a página estiver aberta.
+    }
+  }, []);
+
+  function save(next: Record<number, number>) {
+    setCart(next);
+    try {
+      localStorage.setItem(CART_KEY, JSON.stringify(next));
+    } catch {
+      // Ignora: navegador sem armazenamento.
+    }
+  }
+
+  function change(id: number, delta: number) {
+    const next = { ...cart, [id]: (cart[id] || 0) + delta };
+    if (next[id] <= 0) delete next[id];
+    save(next);
+  }
+
+  const categories = useMemo(() => {
+    const used = new Set(products.map((p) => p.category));
+    const ordered = [...YC3D_CATEGORIES.filter((c) => used.has(c)), ...[...used].filter((c) => !(YC3D_CATEGORIES as readonly string[]).includes(c))];
+    return ["Todos", ...ordered];
+  }, [products]);
+
+  const visible = products.filter((p) => filter === "Todos" || p.category === filter);
+  const lines = Object.entries(cart)
+    .map(([id, quantity]) => ({ product: products.find((p) => p.id === Number(id)), quantity }))
+    .filter((line): line is { product: VitrineProduct; quantity: number } => Boolean(line.product));
+  const cartLines = lines.map(({ product, quantity }) => ({ name: product.name, priceCents: product.priceCents, quantity }));
+  const count = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const total = cartTotal(cartLines);
+  const sendLink = lines.length ? whatsappLink(whatsapp, orderMessage(cartLines, details, name)) : "";
+  const ideaLink = whatsappLink(whatsapp, "Olá! Quero uma peça sob medida impressa em 3D.");
+
+  return (
+    <div className="yc">
+      <div className="topo">
+        <div className="wrap">
+          { }
+          <img src="/yc3d/logo.png" alt="" />
+          <b>YC Soluções 3D</b>
+          <button className="carrinho-btn" onClick={() => setOpen(true)}>
+            Carrinho <span className="badge">{count}</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="wrap">
+        <section className="hero">
+          <div>
+            <h1>
+              Soluções em <span>impressão 3D</span>
+            </h1>
+            <p>Criamos peças sob encomenda, do jeito que você imaginar: decoração, lembrancinhas e itens para eventos, expositores para lojas, organizadores e peças sob medida. Em Trindade-GO.</p>
+            <div className="acoes">
+              {ideaLink ? (
+                <a className="bzap" href={ideaLink} target="_blank" rel="noopener noreferrer">
+                  <WhatsappIcon />
+                  Peça sob medida
+                </a>
+              ) : null}
+              <a className="binsta" href={INSTAGRAM} target="_blank" rel="noopener noreferrer">
+                <InstagramIcon />
+                @ycsolucoes3d
+              </a>
+            </div>
+          </div>
+          { }
+          <img className="logo" src="/yc3d/logo.png" alt="Logo da YC Soluções 3D" />
+        </section>
+
+        <section className="vitrine" id="vitrine">
+          <div className="vt">
+            <h2>Vitrine</h2>
+            <p>Escolha as peças, adicione ao carrinho e faça o pedido.</p>
+          </div>
+          <div className="chips">
+            {categories.map((c) => (
+              <button key={c} className={`chip ${c === filter ? "on" : ""}`} onClick={() => setFilter(c)}>
+                {c}
+              </button>
+            ))}
+          </div>
+          <div className="grid">
+            {visible.length === 0 ? <div className="vazio-vitrine">As peças aparecem aqui em breve.</div> : null}
+            {visible.map((p) => (
+              <div className="card" key={p.id}>
+                <div className="foto">
+                  <Thumb product={p} />
+                </div>
+                <div className="info">
+                  <span className="cat">{p.category}</span>
+                  <b>{p.name}</b>
+                  {p.description ? <p>{p.description}</p> : null}
+                  <div className="preco">{formatMoney(p.priceCents)}</div>
+                  <button className={`add ${cart[p.id] ? "ok" : ""}`} onClick={() => change(p.id, 1)}>
+                    {cart[p.id] ? `No carrinho · ${cart[p.id]}` : "Adicionar"}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="passos">
+          <div className="passo"><span className="num">01</span><p><b>Escolha as peças</b> e coloque no carrinho.</p></div>
+          <div className="passo"><span className="num">02</span><p><b>Envie o pedido</b> pelo WhatsApp com um toque.</p></div>
+          <div className="passo"><span className="num">03</span><p><b>Combine</b> cor, prazo e entrega comigo.</p></div>
+        </section>
+
+        <section className="fatos">
+          <h2>O que a gente cria</h2>
+          <ul>
+            {CREATIONS.map(([title, text]) => (
+              <li key={title}><b>{title}</b>{text}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="local">
+          <h2>Onde estamos</h2>
+          <p>{ADDRESS}</p>
+          <p className="local-obs">No mesmo endereço da Yuri Barbershop.</p>
+          <a className="binsta" href={MAPS} target="_blank" rel="noopener noreferrer">Como chegar</a>
+        </section>
+
+        <footer>
+          <p>YC Soluções 3D · Trindade-GO</p>
+          <p><a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">@ycsolucoes3d</a></p>
+        </footer>
+      </div>
+
+      {count > 0 && !open ? (
+        <div className="barra">
+          <button onClick={() => setOpen(true)}>
+            <span>Ver carrinho ({count} {count === 1 ? "item" : "itens"})</span>
+            <span>{formatMoney(total)}</span>
+          </button>
+        </div>
+      ) : null}
+
+      {open ? (
+        <>
+          <div className="fundo" onClick={() => setOpen(false)} />
+          <aside className="gaveta" aria-label="Carrinho">
+            <div className="g-top">
+              <b>Seu pedido</b>
+              <button className="fechar" onClick={() => setOpen(false)} aria-label="Fechar">×</button>
+            </div>
+            <div className="itens">
+              {lines.length === 0 ? <div className="vazio">Seu carrinho está vazio.<br />Escolha uma peça na vitrine.</div> : null}
+              {lines.map(({ product, quantity }) => (
+                <div className="item" key={product.id}>
+                  <div className="mini"><Thumb product={product} /></div>
+                  <div className="nm">{product.name}<small>{formatMoney(product.priceCents * quantity)}</small></div>
+                  <div className="qtd">
+                    <button onClick={() => change(product.id, -1)} aria-label="Diminuir">−</button>
+                    <span>{quantity}</span>
+                    <button onClick={() => change(product.id, 1)} aria-label="Aumentar">+</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="g-fim">
+              <input id="yc-nome" value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome (opcional)" />
+              <textarea id="yc-obs" rows={2} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Cor, tamanho ou outro detalhe (opcional)" />
+              <div className="total"><span>Total</span><span>{formatMoney(total)}</span></div>
+              <a className="enviar" href={sendLink || undefined} aria-disabled={!sendLink} target="_blank" rel="noopener noreferrer">
+                Enviar pedido pelo WhatsApp
+              </a>
+              <p className="aviso">{whatsapp ? "O pagamento e a entrega são combinados na conversa." : "O WhatsApp da loja ainda não foi configurado."}</p>
+            </div>
+          </aside>
+        </>
+      ) : null}
+    </div>
+  );
+}
