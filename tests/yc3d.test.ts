@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cartTotal, isPromo, normalizeWhatsapp, orderMessage, promosFirst, whatsappLink } from "../lib/domain/yc3d.ts";
+import { availabilityLabel, cartTotal, isPromo, shareLink, normalizeWhatsapp, orderMessage, promosFirst, whatsappLink } from "../lib/domain/yc3d.ts";
 
 test("normalizeWhatsapp aceita número com DDD e acrescenta o 55", () => {
   assert.equal(normalizeWhatsapp("(62) 99999-8888"), "5562999998888");
@@ -38,4 +38,16 @@ test("promosFirst coloca as promoções na frente e mantém a ordem do resto", (
     { id: 3, priceCents: 1000, oldPriceCents: 0 },
   ];
   assert.deepEqual(promosFirst(list).map((p) => p.id), [2, 1, 3]);
+});
+
+test("availabilityLabel mostra pronta entrega ou sob encomenda com o prazo", () => {
+  assert.equal(availabilityLabel("pronta"), "Pronta entrega");
+  assert.equal(availabilityLabel("encomenda", "5 dias úteis"), "Sob encomenda · 5 dias úteis");
+  assert.equal(availabilityLabel("encomenda", "  "), "Sob encomenda");
+});
+
+test("shareLink monta o link de compartilhar sem número", () => {
+  const link = shareLink("Vaso", 2990, "https://exemplo.com/yc3d#peca-1");
+  assert.ok(link.startsWith("https://wa.me/?text="));
+  assert.match(decodeURIComponent(link), /Vaso, R\$\s?29,90\. https:\/\/exemplo\.com\/yc3d#peca-1/);
 });

@@ -45,3 +45,15 @@ export function isPromo(product: { priceCents: number; oldPriceCents?: number })
 export function promosFirst<T extends { priceCents: number; oldPriceCents?: number }>(products: T[]) {
   return [...products.filter(isPromo), ...products.filter((p) => !isPromo(p))];
 }
+
+/** Texto do selo de disponibilidade: "Pronta entrega" ou "Sob encomenda", com o prazo se houver. */
+export function availabilityLabel(availability: string, leadTime = "") {
+  const base = availability === "pronta" ? "Pronta entrega" : "Sob encomenda";
+  return leadTime.trim() ? `${base} · ${leadTime.trim()}` : base;
+}
+
+/** Mensagem para compartilhar uma peça no WhatsApp (sem número: a pessoa escolhe o contato). */
+export function shareLink(name: string, priceCents: number, url: string) {
+  const text = `Olha essa peça da YC Soluções 3D: ${name}, ${formatMoney(priceCents)}. ${url}`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}

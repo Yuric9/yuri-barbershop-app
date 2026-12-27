@@ -47,6 +47,12 @@
 .yc .selo{position:absolute;top:8px;left:8px;background:var(--yc-acc);color:#1a0f00;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
 .yc .preco s{display:block;font-size:13px;font-weight:500;color:var(--yc-muted)}
 .yc .card.promo .preco span{color:var(--yc-acc2)}
+.yc .disp{font-size:12px;color:var(--yc-muted);border:1px solid var(--yc-line);border-radius:999px;padding:2px 8px;justify-self:start;width:fit-content}
+.yc .disp.pronta{color:var(--yc-zap);border-color:var(--yc-zap)}
+.yc .compartilhar{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;font-size:13px;font-weight:600;color:var(--yc-muted)}
+.yc .compartilhar:hover{color:var(--yc-zap)}
+.yc .compartilhar svg{width:16px;height:16px}
+.yc .card{scroll-margin-top:80px}
 .yc .cat{font-size:12px;color:var(--yc-muted)}
 .yc .info{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
 .yc .info b{font-size:15px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
@@ -56,12 +62,21 @@
 .yc .add:hover{border-color:var(--yc-acc)}
 .yc .add.ok{background:transparent;border-color:var(--yc-zap);color:var(--yc-zap)}
 .yc .vazio-vitrine{grid-column:1/-1;text-align:center;color:var(--yc-muted);padding:40px 10px;border:1px dashed var(--yc-line);border-radius:12px}
-.yc .passos{display:grid;gap:16px 24px;padding:48px 0 0}
+.yc .como{padding-top:48px}
+.yc .como h2,.yc .entrega h2{margin-bottom:12px}
+.yc .passos{display:grid;gap:16px 24px}
 @media(min-width:640px){.yc .passos{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .yc .passo{display:flex;gap:12px;border-top:1px solid var(--yc-line);padding:16px 0 0}
 .yc .num{flex:none;color:var(--yc-acc);font-weight:700;font-size:14px;line-height:1.6}
 .yc .passo p{font-size:14px;color:var(--yc-muted)}
 .yc .passo b{color:var(--yc-txt)}
+.yc .entrega{padding-top:48px}
+.yc .entrega ul{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px;border-top:1px solid var(--yc-line);border-bottom:1px solid var(--yc-line)}
+.yc .entrega li{padding:14px 0;font-size:13px;color:var(--yc-muted)}
+.yc .entrega li b{display:block;color:var(--yc-txt);font-size:15px;font-weight:600;margin-bottom:2px}
+.yc .entrega a{color:var(--yc-txt);text-decoration:underline;text-underline-offset:2px}
+@media(max-width:640px){.yc .entrega ul{grid-template-columns:1fr}.yc .entrega li{padding:10px 0}}
+.yc .local{scroll-margin-top:80px}
 .yc .fatos{padding-top:48px}
 .yc .fatos h2{margin-bottom:12px}
 .yc .fatos ul{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 16px;border-top:1px solid var(--yc-line);border-bottom:1px solid var(--yc-line)}
@@ -109,6 +124,8 @@
 .yc .bloco h2{font-size:16px}
 .yc .bloco label{display:grid;gap:4px;font-size:13px;color:var(--yc-muted)}
 .yc .bloco label small{font-size:12px}
+.yc .cat-item,.yc .cat-nova{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--yc-line)}
+.yc button:disabled{opacity:.5;cursor:not-allowed}
 .yc .linha{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .yc .check{display:flex !important;align-items:center;gap:8px}
 .yc .check input{width:20px;height:20px}

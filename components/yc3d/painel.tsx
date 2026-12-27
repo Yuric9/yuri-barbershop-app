@@ -14,13 +14,17 @@ type Product = {
   priceCents: number;
   oldPriceCents: number;
   imageKey: string;
+  availability: string;
+  leadTime: string;
   active: boolean;
   sort: number;
 };
 
-type Form = { name: string; description: string; category: string; price: string; oldPrice: string; imageKey: string; active: boolean; sort: string };
+type Category = { id: number; name: string; sort: number };
 
-const EMPTY: Form = { name: "", description: "", category: YC3D_CATEGORIES[0], price: "", oldPrice: "", imageKey: "", active: true, sort: "0" };
+type Form = { name: string; description: string; category: string; price: string; oldPrice: string; availability: string; leadTime: string; imageKey: string; active: boolean; sort: string };
+
+const EMPTY: Form = { name: "", description: "", category: YC3D_CATEGORIES[0], price: "", oldPrice: "", availability: "encomenda", leadTime: "", imageKey: "", active: true, sort: "0" };
 const imageUrl = (key: string) => `/api/upload?key=${encodeURIComponent(key)}`;
 const message = (error: unknown) => (error instanceof Error ? error.message : "Não foi possível concluir.");
 
@@ -32,12 +36,18 @@ export default function Painel() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [newCategory, setNewCategory] = useState("");
+  const [renames, setRenames] = useState<Record<number, string>>({});
+  const [moveTo, setMoveTo] = useState<Record<number, string>>({});
 
   const load = useCallback(async () => {
     try {
-      const data = await api<{ products: Product[]; whatsapp: string }>("/api/yc3d/admin");
+      const data = await api<{ products: Product[]; whatsapp: string; categories: Category[] }>("/api/yc3d/admin");
       setProducts(data.products);
       setWhatsapp(data.whatsapp.replace(/^55/, ""));
+      setCategories(data.categories);
+      setRenames(Object.fromEntries(data.categories.map((c) => [c.id, c.name])));
     } catch (failure) {
       setError(message(failure));
     }
@@ -95,6 +105,8 @@ export default function Painel() {
       description: product.description,
       category: product.category,
       price: centsToInput(product.priceCents).replace(".", ","),
+      availability: product.availability,
+      leadTime: product.leadTime,
       oldPrice: product.oldPriceCents > 0 ? centsToInput(product.oldPriceCents).replace(".", ",") : "",
       imageKey: product.imageKey,
       active: product.active,
@@ -115,6 +127,55 @@ export default function Painel() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function runCategory(action: () => Promise<unknown>, done: string) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await action();
+      setNotice(done);
+      await load();
+    } catch (failure) {
+      setError(message(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function addCategory(event: FormEvent) {
+    event.preventDefault();
+    const name = newCategory.trim();
+    if (!name) return;
+    void runCategory(async () => {
+      await api("/api/yc3d/admin/categorias", { method: "POST", body: { name } });
+      setNewCategory("");
+    }, `Categoria "${name}" criada.`);
+  }
+
+  function renameCategory(category: Category) {
+    const name = (renames[category.id] ?? "").trim();
+    if (!name || name === category.name) return;
+    void runCategory(
+      () => api(`/api/yc3d/admin/categorias/${category.id}`, { method: "PATCH", body: { name } }),
+      `Categoria renomeada para "${name}". As peças dela foram junto.`,
+    );
+  }
+
+  function deleteCategory(category: Category) {
+    const inUse = products.filter((p) => p.category === category.name).length;
+    const target = categories.find((c) => String(c.id) === moveTo[category.id]);
+    if (inUse > 0 && !target) {
+      setError(`"${category.name}" tem ${inUse} peça(s). Escolha para qual categoria elas vão antes de apagar.`);
+      return;
+    }
+    const question = inUse > 0
+      ? `Apagar "${category.name}" e mover ${inUse} peça(s) para "${target?.name}"?`
+      : `Apagar a categoria "${category.name}"?`;
+    if (!window.confirm(question)) return;
+    const query = target ? `?moveTo=${target.id}` : "";
+    void runCategory(() => api(`/api/yc3d/admin/categorias/${category.id}${query}`, { method: "DELETE" }), `Categoria "${category.name}" apagada.`);
   }
 
   async function saveWhatsapp(event: FormEvent) {
@@ -155,9 +216,10 @@ export default function Painel() {
             <label>
               Categoria
               <select id="yc-p-cat" value={form.category} onChange={(e) => set("category", e.target.value)}>
-                {YC3D_CATEGORIES.map((c) => (
+                {(categories.length ? categories.map((c) => c.name) : [...YC3D_CATEGORIES]).map((c) => (
                   <option key={c}>{c}</option>
                 ))}
+                {form.category && !categories.some((c) => c.name === form.category) && categories.length ? <option>{form.category}</option> : null}
               </select>
             </label>
             <label>
@@ -170,6 +232,19 @@ export default function Painel() {
             <input id="yc-p-antigo" name="preco-antigo" autoComplete="off" inputMode="decimal" value={form.oldPrice} onChange={(e) => set("oldPrice", e.target.value)} placeholder="59,90…" />
             <small>Preencha para a peça aparecer em destaque como &quot;de R$ 59,90 por R$ 29,90&quot;. Deixe vazio para tirar da promoção.</small>
           </label>
+          <div className="linha">
+            <label>
+              Disponibilidade
+              <select id="yc-p-disp" value={form.availability} onChange={(e) => set("availability", e.target.value)}>
+                <option value="encomenda">Sob encomenda</option>
+                <option value="pronta">Pronta entrega</option>
+              </select>
+            </label>
+            <label>
+              Prazo (opcional)
+              <input id="yc-p-prazo" name="prazo" autoComplete="off" value={form.leadTime} onChange={(e) => set("leadTime", e.target.value)} placeholder="Ex.: 5 dias úteis…" maxLength={40} />
+            </label>
+          </div>
           <label>
             Descrição curta
             <textarea id="yc-p-desc" name="descricao" autoComplete="off" rows={2} value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={600} />
@@ -212,7 +287,7 @@ export default function Painel() {
               <div className="nm">
                 {p.name}
                 <small>
-                  {p.category} · {formatMoney(p.priceCents)}
+                  {p.category} · {formatMoney(p.priceCents)} · {p.availability === "pronta" ? "pronta entrega" : "sob encomenda"}
                   {p.oldPriceCents > p.priceCents ? ` · promoção (de ${formatMoney(p.oldPriceCents)})` : ""}
                   {p.active ? "" : " · oculta"}
                 </small>
@@ -221,6 +296,51 @@ export default function Painel() {
               <button className="apagar" onClick={() => void remove(p)} disabled={busy}>Apagar</button>
             </div>
           ))}
+        </section>
+
+        <section className="bloco">
+          <h2>Categorias ({categories.length})</h2>
+          {categories.some((c) => c.id < 0) ? (
+            <p className="sub">As categorias ainda não podem ser editadas: falta criar a tabela de categorias no banco.</p>
+          ) : (
+            <>
+              {categories.map((c) => {
+                const inUse = products.filter((p) => p.category === c.name).length;
+                return (
+                  <div className="cat-item" key={c.id}>
+                    <label>
+                      Nome ({inUse} {inUse === 1 ? "peça" : "peças"})
+                      <input id={`yc-cat-${c.id}`} name={`categoria-${c.id}`} autoComplete="off" value={renames[c.id] ?? c.name} onChange={(e) => setRenames((r) => ({ ...r, [c.id]: e.target.value }))} maxLength={40} />
+                    </label>
+                    {inUse > 0 ? (
+                      <label>
+                        Ao apagar, mover as peças para
+                        <select id={`yc-mover-${c.id}`} value={moveTo[c.id] ?? ""} onChange={(e) => setMoveTo((m) => ({ ...m, [c.id]: e.target.value }))}>
+                          <option value="">Escolha…</option>
+                          {categories.filter((o) => o.id !== c.id).map((o) => (
+                            <option key={o.id} value={o.id}>{o.name}</option>
+                          ))}
+                        </select>
+                      </label>
+                    ) : null}
+                    <div className="acoes-painel">
+                      <button className="editar" type="button" disabled={busy || (renames[c.id] ?? c.name).trim() === c.name} onClick={() => renameCategory(c)}>Salvar nome</button>
+                      <button className="apagar" type="button" disabled={busy || categories.length <= 1} onClick={() => deleteCategory(c)}>Apagar</button>
+                    </div>
+                  </div>
+                );
+              })}
+              <form className="cat-nova" onSubmit={addCategory}>
+                <label>
+                  Nova categoria
+                  <input id="yc-cat-nova" name="nova-categoria" autoComplete="off" value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="Ex.: Chaveiros…" maxLength={40} />
+                </label>
+                <div className="acoes-painel">
+                  <button className="bzap" type="submit" disabled={busy || !newCategory.trim()}>Adicionar categoria</button>
+                </div>
+              </form>
+            </>
+          )}
         </section>
 
         <form className="bloco" onSubmit={saveWhatsapp}>
